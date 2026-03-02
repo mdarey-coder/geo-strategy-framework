@@ -1,0 +1,1614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GEO Strategy Framework — Daniel Shain</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --black: #08080A;
+    --surface: #0F0F12;
+    --surface-raised: #16161B;
+    --surface-hover: #1E1E24;
+    --border: #2A2A32;
+    --text: #E4DDD4;
+    --text-muted: #8A837A;
+    --text-dim: #5A5650;
+    --gold: #D4A853;
+    --gold-bright: #F0C66B;
+    --copper: #E07A3A;
+    --copper-glow: rgba(224, 122, 58, 0.15);
+    --gold-glow: rgba(212, 168, 83, 0.1);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html {
+    scroll-behavior: smooth;
+    scrollbar-width: thin;
+    scrollbar-color: var(--gold) var(--black);
+  }
+
+  body {
+    background: var(--black);
+    color: var(--text);
+    font-family: 'Libre Baskerville', Georgia, serif;
+    font-size: 17px;
+    line-height: 1.7;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ─── Noise overlay ─── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    pointer-events: none;
+    opacity: 0.025;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  /* ─── Typography ─── */
+  h1, h2, h3, .display {
+    font-family: 'Archivo Black', 'Impact', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    line-height: 1.05;
+    color: var(--text);
+  }
+
+  .mono {
+    font-family: 'Space Mono', monospace;
+  }
+
+  /* ─── Section base ─── */
+  section {
+    position: relative;
+    padding: 120px 40px;
+  }
+
+  .container {
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .container--narrow {
+    max-width: 900px;
+    margin: 0 auto;
+  }
+
+  /* ─── Reveal animation ─── */
+  .reveal {
+    opacity: 0;
+    transform: translateY(40px);
+    transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1),
+                transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .reveal.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .reveal-delay-1 { transition-delay: 0.1s; }
+  .reveal-delay-2 { transition-delay: 0.2s; }
+  .reveal-delay-3 { transition-delay: 0.3s; }
+  .reveal-delay-4 { transition-delay: 0.4s; }
+  .reveal-delay-5 { transition-delay: 0.5s; }
+
+  /* ─── Decorative line ─── */
+  .gold-line {
+    width: 60px;
+    height: 2px;
+    background: linear-gradient(90deg, var(--gold), transparent);
+    margin-bottom: 24px;
+  }
+
+  .section-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 16px;
+    display: block;
+  }
+
+  /* ═══════════════════════════════════════
+     HERO
+  ═══════════════════════════════════════ */
+  .hero {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 60px 40px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 800px;
+    height: 800px;
+    background: radial-gradient(ellipse, var(--copper-glow) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .hero::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--border), transparent);
+  }
+
+  .hero-pre {
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 40px;
+    opacity: 0;
+    animation: fadeUp 1s 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  .hero h1 {
+    font-size: clamp(48px, 9vw, 140px);
+    line-height: 0.95;
+    margin-bottom: 32px;
+    opacity: 0;
+    animation: fadeUp 1s 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  .hero h1 .gold { color: var(--gold); }
+  .hero h1 .copper { color: var(--copper); }
+
+  .hero-sub {
+    font-size: 20px;
+    color: var(--text-muted);
+    max-width: 600px;
+    margin: 0 auto 48px;
+    opacity: 0;
+    animation: fadeUp 1s 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  .hero-meta {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    color: var(--text-dim);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    opacity: 0;
+    animation: fadeUp 1s 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  .hero-scroll {
+    position: absolute;
+    bottom: 40px;
+    left: 50%;
+    transform: translateX(-50%);
+    opacity: 0;
+    animation: fadeUp 1s 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  .hero-scroll span {
+    display: block;
+    width: 1px;
+    height: 48px;
+    background: linear-gradient(to bottom, var(--gold), transparent);
+    margin: 0 auto;
+    animation: pulse-line 2s ease-in-out infinite;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes pulse-line {
+    0%, 100% { opacity: 0.3; }
+    50% { opacity: 1; }
+  }
+
+  /* ═══════════════════════════════════════
+     CONTEXT SECTION
+  ═══════════════════════════════════════ */
+  .context {
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    padding: 100px 40px;
+  }
+
+  .context .container--narrow p {
+    font-size: 18px;
+    color: var(--text-muted);
+    line-height: 1.8;
+    margin-bottom: 24px;
+  }
+
+  .context .container--narrow p strong {
+    color: var(--text);
+  }
+
+  .context .container--narrow p .gold-inline {
+    color: var(--gold);
+    font-weight: 700;
+  }
+
+  .context-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 32px;
+    display: block;
+  }
+
+  /* ═══════════════════════════════════════
+     SHIFT SECTION
+  ═══════════════════════════════════════ */
+  .shift {
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .shift-grid {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 48px;
+    align-items: center;
+  }
+
+  .shift-card {
+    padding: 40px;
+    border-radius: 2px;
+  }
+
+  .shift-card h3 {
+    font-size: 14px;
+    letter-spacing: 0.2em;
+    margin-bottom: 20px;
+  }
+
+  .shift-old {
+    background: var(--surface-raised);
+    border: 1px solid var(--border);
+  }
+
+  .shift-old h3 { color: var(--text-dim); }
+  .shift-old p { color: var(--text-muted); font-size: 15px; }
+  .shift-old .stat-display { color: var(--text-dim); text-decoration: line-through; }
+
+  .shift-new {
+    background: linear-gradient(135deg, var(--surface-raised), rgba(212,168,83,0.05));
+    border: 1px solid var(--gold);
+    box-shadow: 0 0 60px var(--gold-glow);
+  }
+
+  .shift-new h3 { color: var(--gold); }
+
+  .shift-arrow {
+    font-size: 36px;
+    color: var(--gold);
+    font-family: 'Archivo Black', sans-serif;
+  }
+
+  .stat-display {
+    font-family: 'Archivo Black', sans-serif;
+    font-size: 48px;
+    color: var(--gold-bright);
+    line-height: 1;
+    margin: 16px 0 8px;
+  }
+
+  .stat-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  /* ═══════════════════════════════════════
+     STATS BANNER
+  ═══════════════════════════════════════ */
+  .stats-banner {
+    background: var(--black);
+    padding: 80px 40px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 40px;
+    text-align: center;
+  }
+
+  .stat-item .number {
+    font-family: 'Archivo Black', sans-serif;
+    font-size: clamp(48px, 6vw, 80px);
+    color: var(--copper);
+    line-height: 1;
+    display: block;
+  }
+
+  .stat-item .label {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-top: 12px;
+    display: block;
+  }
+
+  /* ═══════════════════════════════════════
+     PLATFORMS
+  ═══════════════════════════════════════ */
+  .platforms { background: var(--black); }
+
+  .platforms h2 {
+    font-size: clamp(32px, 5vw, 56px);
+    margin-bottom: 16px;
+  }
+
+  .platforms-intro {
+    color: var(--text-muted);
+    max-width: 700px;
+    margin-bottom: 64px;
+    font-size: 18px;
+  }
+
+  .platform-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 24px;
+  }
+
+  .platform-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    padding: 40px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.4s ease, box-shadow 0.4s ease;
+  }
+
+  .platform-card:hover {
+    border-color: var(--gold);
+    box-shadow: 0 0 40px var(--gold-glow);
+  }
+
+  .platform-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+  }
+
+  .platform-card[data-platform="chatgpt"]::before { background: linear-gradient(90deg, #10A37F, transparent); }
+  .platform-card[data-platform="perplexity"]::before { background: linear-gradient(90deg, #20B2AA, transparent); }
+  .platform-card[data-platform="google"]::before { background: linear-gradient(90deg, #4285F4, transparent); }
+  .platform-card[data-platform="gemini"]::before { background: linear-gradient(90deg, #8B6FC0, transparent); }
+
+  .platform-name {
+    font-family: 'Archivo Black', sans-serif;
+    font-size: 22px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 8px;
+  }
+
+  .platform-trust {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    color: var(--gold);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+
+  .platform-card p {
+    color: var(--text-muted);
+    font-size: 15px;
+    line-height: 1.65;
+  }
+
+  .platform-card .platform-stat {
+    margin-top: 20px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    color: var(--copper);
+  }
+
+  /* ═══════════════════════════════════════
+     CITATION STUDY
+  ═══════════════════════════════════════ */
+  .citation-study {
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .citation-study h2 {
+    font-size: clamp(32px, 5vw, 56px);
+    margin-bottom: 16px;
+  }
+
+  .study-source {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    color: var(--text-dim);
+    letter-spacing: 0.1em;
+    margin-bottom: 64px;
+  }
+
+  .citation-bars {
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+    max-width: 800px;
+  }
+
+  .bar-item {
+    display: grid;
+    grid-template-columns: 220px 1fr 80px;
+    align-items: center;
+    gap: 24px;
+  }
+
+  .bar-label {
+    font-size: 15px;
+    color: var(--text);
+    text-align: right;
+  }
+
+  .bar-track {
+    height: 8px;
+    background: var(--surface-raised);
+    border-radius: 1px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .bar-fill {
+    height: 100%;
+    border-radius: 1px;
+    transform-origin: left;
+    transform: scaleX(0);
+    transition: transform 1.2s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .bar-fill.animated { transform: scaleX(1); }
+
+  .bar-fill--gold { background: linear-gradient(90deg, var(--gold), var(--gold-bright)); }
+  .bar-fill--copper { background: linear-gradient(90deg, var(--copper), #F09060); }
+  .bar-fill--muted { background: linear-gradient(90deg, var(--text-dim), var(--text-muted)); }
+  .bar-fill--dead { background: var(--border); }
+
+  .bar-value {
+    font-family: 'Archivo Black', sans-serif;
+    font-size: 28px;
+    color: var(--gold-bright);
+  }
+
+  .bar-value--negative { color: var(--text-dim); }
+
+  /* ═══════════════════════════════════════
+     ARCHITECTURE
+  ═══════════════════════════════════════ */
+  .architecture { background: var(--black); }
+
+  .architecture h2 {
+    font-size: clamp(32px, 5vw, 56px);
+    margin-bottom: 16px;
+  }
+
+  .architecture-intro {
+    color: var(--text-muted);
+    max-width: 600px;
+    margin-bottom: 64px;
+    font-size: 18px;
+  }
+
+  .blocks-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-width: 800px;
+  }
+
+  .block-row {
+    display: grid;
+    grid-template-columns: 48px 1fr;
+    gap: 20px;
+    align-items: center;
+    padding: 24px 28px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    transition: border-color 0.3s ease, background 0.3s ease;
+  }
+
+  .block-row:hover {
+    border-color: var(--gold);
+    background: var(--surface-raised);
+  }
+
+  .block-num {
+    font-family: 'Archivo Black', sans-serif;
+    font-size: 24px;
+    color: var(--gold);
+    text-align: center;
+  }
+
+  .block-content h4 {
+    font-family: 'Archivo Black', sans-serif;
+    font-size: 14px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 4px;
+  }
+
+  .block-content p {
+    font-size: 14px;
+    color: var(--text-muted);
+    line-height: 1.5;
+  }
+
+  /* ═══════════════════════════════════════
+     TACTICS (BEFORE / AFTER)
+  ═══════════════════════════════════════ */
+  .tactics {
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .tactics h2 {
+    font-size: clamp(32px, 5vw, 56px);
+    margin-bottom: 16px;
+  }
+
+  .tactics-intro {
+    color: var(--text-muted);
+    font-size: 18px;
+    max-width: 700px;
+    margin-bottom: 64px;
+  }
+
+  .tactics-list {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    margin-bottom: 80px;
+    max-width: 800px;
+  }
+
+  .tactic-item {
+    display: grid;
+    grid-template-columns: 32px 1fr;
+    gap: 16px;
+    align-items: start;
+  }
+
+  .tactic-icon {
+    width: 32px;
+    height: 32px;
+    background: var(--surface-raised);
+    border: 1px solid var(--gold);
+    border-radius: 2px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    color: var(--gold);
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  .tactic-item h4 {
+    font-family: 'Archivo Black', sans-serif;
+    font-size: 15px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 4px;
+  }
+
+  .tactic-item p {
+    font-size: 15px;
+    color: var(--text-muted);
+    line-height: 1.6;
+  }
+
+  /* Before / After */
+  .before-after-label {
+    font-family: 'Archivo Black', sans-serif;
+    font-size: 20px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 40px;
+  }
+
+  .ba-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    max-width: 900px;
+  }
+
+  .ba-col { display: flex; flex-direction: column; gap: 16px; }
+
+  .ba-col-header {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 8px;
+  }
+
+  .ba-col--before .ba-col-header { color: var(--text-dim); }
+  .ba-col--after .ba-col-header { color: var(--gold); }
+
+  .ba-item {
+    padding: 20px 24px;
+    border-radius: 2px;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+
+  .ba-col--before .ba-item {
+    background: var(--surface-raised);
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    text-decoration: line-through;
+    text-decoration-color: var(--text-dim);
+  }
+
+  .ba-col--after .ba-item {
+    background: linear-gradient(135deg, var(--surface-raised), rgba(212,168,83,0.06));
+    border: 1px solid rgba(212,168,83,0.3);
+    color: var(--text);
+  }
+
+  .ba-col--after .ba-item strong {
+    color: var(--gold);
+    font-weight: 400;
+  }
+
+  /* ═══════════════════════════════════════
+     FORMULA
+  ═══════════════════════════════════════ */
+  .formula { background: var(--black); }
+
+  .formula h2 {
+    font-size: clamp(32px, 5vw, 56px);
+    margin-bottom: 16px;
+  }
+
+  .formula-equation {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    flex-wrap: wrap;
+    margin-bottom: 64px;
+  }
+
+  .formula-pill {
+    padding: 14px 28px;
+    border-radius: 2px;
+    font-family: 'Archivo Black', sans-serif;
+    font-size: 14px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+
+  .formula-pill--voice {
+    background: linear-gradient(135deg, var(--copper), #C06830);
+    color: var(--black);
+  }
+
+  .formula-pill--data {
+    background: linear-gradient(135deg, var(--gold), var(--gold-bright));
+    color: var(--black);
+  }
+
+  .formula-plus {
+    font-family: 'Archivo Black', sans-serif;
+    font-size: 28px;
+    color: var(--text-dim);
+  }
+
+  .formula-equals {
+    font-family: 'Space Mono', monospace;
+    font-size: 14px;
+    color: var(--text-muted);
+    letter-spacing: 0.1em;
+  }
+
+  .formula-example {
+    background: var(--surface);
+    border-left: 3px solid var(--gold);
+    padding: 40px 48px;
+    border-radius: 0 2px 2px 0;
+    max-width: 800px;
+    position: relative;
+  }
+
+  .formula-example::before {
+    content: '"';
+    position: absolute;
+    top: 12px;
+    left: 16px;
+    font-family: 'Archivo Black', sans-serif;
+    font-size: 48px;
+    color: var(--gold);
+    opacity: 0.3;
+    line-height: 1;
+  }
+
+  .formula-example p {
+    font-size: 18px;
+    line-height: 1.8;
+    font-style: italic;
+  }
+
+  .formula-example .voice-highlight {
+    color: var(--copper);
+    font-style: italic;
+  }
+
+  .formula-example .data-highlight {
+    color: var(--gold);
+    font-style: normal;
+    font-weight: 700;
+  }
+
+  /* ═══════════════════════════════════════
+     TECHNICAL
+  ═══════════════════════════════════════ */
+  .technical {
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .technical h2 {
+    font-size: clamp(32px, 5vw, 56px);
+    margin-bottom: 64px;
+  }
+
+  .tech-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 24px;
+  }
+
+  .tech-card {
+    background: var(--black);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    padding: 36px;
+    transition: border-color 0.3s ease;
+  }
+
+  .tech-card:hover { border-color: var(--gold); }
+
+  .tech-card h4 {
+    font-family: 'Archivo Black', sans-serif;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--gold);
+    margin-bottom: 16px;
+  }
+
+  .tech-card p {
+    font-size: 15px;
+    color: var(--text-muted);
+    line-height: 1.6;
+    margin-bottom: 16px;
+  }
+
+  .tech-card code {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    background: var(--surface-raised);
+    border: 1px solid var(--border);
+    padding: 12px 16px;
+    border-radius: 2px;
+    display: block;
+    color: var(--text-muted);
+    line-height: 1.8;
+    white-space: pre;
+    overflow-x: auto;
+  }
+
+  .tech-card .tech-stat {
+    font-family: 'Archivo Black', sans-serif;
+    font-size: 32px;
+    color: var(--gold-bright);
+    display: block;
+    margin-bottom: 4px;
+  }
+
+  /* ═══════════════════════════════════════
+     OFF-SITE
+  ═══════════════════════════════════════ */
+  .offsite { background: var(--black); }
+
+  .offsite h2 {
+    font-size: clamp(32px, 5vw, 56px);
+    margin-bottom: 16px;
+  }
+
+  .offsite-intro {
+    color: var(--text-muted);
+    max-width: 700px;
+    margin-bottom: 64px;
+    font-size: 18px;
+  }
+
+  .signal-list {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+    max-width: 900px;
+  }
+
+  .signal-item {
+    display: flex;
+    gap: 16px;
+    padding: 28px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    transition: border-color 0.3s ease;
+  }
+
+  .signal-item:hover { border-color: var(--gold); }
+
+  .signal-num {
+    font-family: 'Archivo Black', sans-serif;
+    font-size: 20px;
+    color: var(--gold);
+    flex-shrink: 0;
+    width: 32px;
+  }
+
+  .signal-item h4 {
+    font-family: 'Archivo Black', sans-serif;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 6px;
+  }
+
+  .signal-item p {
+    font-size: 14px;
+    color: var(--text-muted);
+    line-height: 1.6;
+  }
+
+  /* ═══════════════════════════════════════
+     MEASURING
+  ═══════════════════════════════════════ */
+  .measuring {
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .measuring h2 {
+    font-size: clamp(32px, 5vw, 56px);
+    margin-bottom: 64px;
+  }
+
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 20px;
+    margin-bottom: 48px;
+  }
+
+  .metric-card {
+    background: var(--black);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    padding: 32px 24px;
+    text-align: center;
+    transition: border-color 0.3s ease, transform 0.3s ease;
+  }
+
+  .metric-card:hover {
+    border-color: var(--gold);
+    transform: translateY(-4px);
+  }
+
+  .metric-icon {
+    font-size: 28px;
+    margin-bottom: 16px;
+    display: block;
+    filter: grayscale(0.3);
+  }
+
+  .metric-card h4 {
+    font-family: 'Archivo Black', sans-serif;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--gold);
+    margin-bottom: 8px;
+  }
+
+  .metric-card p {
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.5;
+  }
+
+  .measure-note {
+    background: var(--surface-raised);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--copper);
+    padding: 24px 32px;
+    border-radius: 0 2px 2px 0;
+    max-width: 700px;
+  }
+
+  .measure-note p {
+    font-size: 15px;
+    color: var(--text-muted);
+    line-height: 1.6;
+  }
+
+  .measure-note strong { color: var(--copper); }
+
+  /* ═══════════════════════════════════════
+     CLOSING
+  ═══════════════════════════════════════ */
+  .closing {
+    background: var(--black);
+    text-align: center;
+    padding: 160px 40px;
+    position: relative;
+  }
+
+  .closing::before {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 600px;
+    height: 600px;
+    background: radial-gradient(ellipse, var(--gold-glow) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .closing h2 {
+    font-size: clamp(36px, 6vw, 72px);
+    margin-bottom: 32px;
+  }
+
+  .closing h2 .gold { color: var(--gold); }
+
+  .gut-checks {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    max-width: 720px;
+    margin: 0 auto 48px;
+    text-align: left;
+  }
+
+  .gut-check {
+    display: grid;
+    grid-template-columns: 28px 1fr;
+    gap: 12px;
+    align-items: start;
+    font-size: 15px;
+    color: var(--text-muted);
+    line-height: 1.6;
+  }
+
+  .gut-check-num {
+    font-family: 'Archivo Black', sans-serif;
+    font-size: 14px;
+    color: var(--gold);
+    text-align: center;
+    margin-top: 2px;
+  }
+
+  .closing-footer {
+    margin-top: 80px;
+    padding-top: 40px;
+    border-top: 1px solid var(--border);
+  }
+
+  .closing-footer p {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--text-dim);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+
+  .closing-footer .brand-mark {
+    font-family: 'Archivo Black', sans-serif;
+    font-size: 14px;
+    color: var(--gold);
+    letter-spacing: 0.15em;
+    margin-top: 12px;
+    display: block;
+  }
+
+  .closing-footer .contact-line {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--text-dim);
+    letter-spacing: 0.1em;
+    margin-top: 8px;
+    display: block;
+  }
+
+  .closing-footer .contact-line a {
+    color: var(--text-muted);
+    text-decoration: none;
+    border-bottom: 1px solid var(--border);
+    transition: color 0.3s ease, border-color 0.3s ease;
+  }
+
+  .closing-footer .contact-line a:hover {
+    color: var(--gold);
+    border-color: var(--gold);
+  }
+
+  /* ═══════════════════════════════════════
+     RESPONSIVE
+  ═══════════════════════════════════════ */
+  @media (max-width: 900px) {
+    section { padding: 80px 24px; }
+
+    .shift-grid {
+      grid-template-columns: 1fr;
+      gap: 24px;
+    }
+
+    .shift-arrow {
+      text-align: center;
+      transform: rotate(90deg);
+    }
+
+    .platform-grid { grid-template-columns: 1fr; }
+    .tech-grid { grid-template-columns: 1fr; }
+    .signal-list { grid-template-columns: 1fr; }
+    .metrics-grid { grid-template-columns: repeat(2, 1fr); }
+    .stats-row { grid-template-columns: 1fr; gap: 48px; }
+
+    .ba-grid { grid-template-columns: 1fr; }
+
+    .bar-item {
+      grid-template-columns: 1fr 80px;
+      gap: 12px;
+    }
+
+    .bar-label {
+      text-align: left;
+      grid-column: 1 / -1;
+    }
+
+    .formula-equation { gap: 12px; }
+    .formula-example { padding: 28px 24px; }
+  }
+
+  @media (max-width: 600px) {
+    .metrics-grid { grid-template-columns: 1fr; }
+    .hero h1 { font-size: 40px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══════════ HERO ═══════════ -->
+<section class="hero">
+  <div>
+    <p class="hero-pre">Daniel Shain / Content Strategy</p>
+    <h1>The Game<br><span class="gold">Changed.</span></h1>
+    <p class="hero-sub">AI doesn't serve links. It serves answers. The brands that become the source behind those answers win. Here's the framework I use to make that happen.</p>
+    <p class="hero-meta">Generative Engine Optimization (GEO) — A Strategic Framework</p>
+  </div>
+  <div class="hero-scroll"><span></span></div>
+</section>
+
+<!-- ═══════════ CONTEXT ═══════════ -->
+<section class="context">
+  <div class="container--narrow">
+    <span class="context-label reveal">Why This Matters</span>
+    <p class="reveal reveal-delay-1">I built this framework after driving <span class="gold-inline">600% YoY growth in AI-sourced traffic</span> as Senior Content Marketing Manager at Camunda, where I led editorial strategy for their enterprise automation platform.</p>
+    <p class="reveal reveal-delay-2">Over 10+ years in B2B content marketing — from Ziff Davis to Applitools to Progress Software — I've watched search evolve from keywords to knowledge graphs to generative answers. <strong>GEO is the next inflection point.</strong> The principles below are what I use to ensure content doesn't just rank — it gets cited.</p>
+  </div>
+</section>
+
+<!-- ═══════════ SHIFT ═══════════ -->
+<section class="shift">
+  <div class="container">
+    <span class="section-label reveal">The Paradigm Shift</span>
+    <div class="shift-grid">
+      <div class="shift-card shift-old reveal reveal-delay-1">
+        <h3>Traditional SEO</h3>
+        <p>Optimize for links on a search results page. Fight for position #1. Win the click.</p>
+        <div class="stat-display">Page 1</div>
+        <span class="stat-label">The old finish line</span>
+      </div>
+      <div class="shift-arrow reveal reveal-delay-2">&rarr;</div>
+      <div class="shift-card shift-new reveal reveal-delay-3">
+        <h3>Generative Engine Optimization</h3>
+        <p>Become the source AI cites in its answers. No click needed. You <em>are</em> the answer.</p>
+        <div class="stat-display">Cited</div>
+        <span class="stat-label">The new finish line</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ STATS BANNER ═══════════ -->
+<section class="stats-banner">
+  <div class="container">
+    <div class="stats-row">
+      <div class="stat-item reveal">
+        <span class="number">1,300%</span>
+        <span class="label">AI shopping traffic surge — 2024 holiday season</span>
+      </div>
+      <div class="stat-item reveal reveal-delay-2">
+        <span class="number">53%</span>
+        <span class="label">of consumers plan to use AI for purchase decisions</span>
+      </div>
+      <div class="stat-item reveal reveal-delay-4">
+        <span class="number">Zero</span>
+        <span class="label">clicks needed — visibility is the value</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ PLATFORMS ═══════════ -->
+<section class="platforms">
+  <div class="container">
+    <span class="section-label reveal">How AI Picks Sources</span>
+    <h2 class="reveal reveal-delay-1">Every Platform<br>Has a Tell.</h2>
+    <p class="platforms-intro reveal reveal-delay-2">Each AI engine trusts different signals. Understanding the hierarchy is how you get cited.</p>
+
+    <div class="platform-grid">
+      <div class="platform-card reveal reveal-delay-1" data-platform="chatgpt">
+        <div class="platform-name">ChatGPT</div>
+        <div class="platform-trust">Trusts: Consensus</div>
+        <p>Goes with what the internet agrees on. Domain authority and cross-web corroboration dominate. Wikipedia is its #1 cited source at 7.8% of all citations.</p>
+        <div class="platform-stat">~7.9 citations per response</div>
+      </div>
+      <div class="platform-card reveal reveal-delay-2" data-platform="perplexity">
+        <div class="platform-name">Perplexity</div>
+        <div class="platform-trust">Trusts: Niche Experts + Recency</div>
+        <p>Leans into vertical review sites, Reddit, and industry-specific directories. Recency is king — content updated in the last 2 hours gets cited 38% more.</p>
+        <div class="platform-stat">~21.9 citations per response</div>
+      </div>
+      <div class="platform-card reveal reveal-delay-3" data-platform="google">
+        <div class="platform-name">Google AI Overviews</div>
+        <div class="platform-trust">Trusts: E-E-A-T + SERP Position</div>
+        <p>Still strongly correlated with existing search rankings. Pages with visible expert author bios are 3.2x more likely to be cited. 85% of citations from content under 2 years old.</p>
+        <div class="platform-stat">3.2x boost with expert bios</div>
+      </div>
+      <div class="platform-card reveal reveal-delay-4" data-platform="gemini">
+        <div class="platform-name">Gemini</div>
+        <div class="platform-trust">Trusts: First-Party Content</div>
+        <p>More likely to cite what your brand says about itself. First-party accuracy and consistency matter above all. Own your narrative here.</p>
+        <div class="platform-stat">Brand-site preference</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ CITATION STUDY ═══════════ -->
+<section class="citation-study">
+  <div class="container">
+    <span class="section-label reveal">The Research</span>
+    <h2 class="reveal reveal-delay-1">What Actually<br>Gets Cited.</h2>
+    <p class="study-source reveal reveal-delay-2">Princeton / Georgia Tech GEO Study — ACM SIGKDD 2024 — 10,000 queries tested</p>
+
+    <div class="citation-bars">
+      <div class="bar-item reveal reveal-delay-1">
+        <span class="bar-label">Named citations in-text</span>
+        <div class="bar-track">
+          <div class="bar-fill bar-fill--gold" style="width: 100%"></div>
+        </div>
+        <span class="bar-value">+40%</span>
+      </div>
+      <div class="bar-item reveal reveal-delay-2">
+        <span class="bar-label">Specific statistics</span>
+        <div class="bar-track">
+          <div class="bar-fill bar-fill--gold" style="width: 92%"></div>
+        </div>
+        <span class="bar-value">+37%</span>
+      </div>
+      <div class="bar-item reveal reveal-delay-3">
+        <span class="bar-label">Expert quotations</span>
+        <div class="bar-track">
+          <div class="bar-fill bar-fill--copper" style="width: 75%"></div>
+        </div>
+        <span class="bar-value">+30%</span>
+      </div>
+      <div class="bar-item reveal reveal-delay-4">
+        <span class="bar-label">Keyword stuffing</span>
+        <div class="bar-track">
+          <div class="bar-fill bar-fill--dead" style="width: 15%"></div>
+        </div>
+        <span class="bar-value bar-value--negative">&le; 0%</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ ARCHITECTURE ═══════════ -->
+<section class="architecture">
+  <div class="container">
+    <span class="section-label reveal">Content Architecture</span>
+    <h2 class="reveal reveal-delay-1">Seven Blocks.<br>Every Page.</h2>
+    <p class="architecture-intro reveal reveal-delay-2">AI chunks pages into passages. Each block must stand alone — extractable, citable, complete.</p>
+
+    <div class="blocks-stack">
+      <div class="block-row reveal reveal-delay-1">
+        <span class="block-num">01</span>
+        <div class="block-content">
+          <h4>Direct Answer</h4>
+          <p>40&ndash;60 words. Front-load the subject, category, and key differentiator. This is what AI grabs first.</p>
+        </div>
+      </div>
+      <div class="block-row reveal reveal-delay-1">
+        <span class="block-num">02</span>
+        <div class="block-content">
+          <h4>Key Features</h4>
+          <p>Bulleted. Each bullet pairs a capability with a real-world benefit. Self-contained statements.</p>
+        </div>
+      </div>
+      <div class="block-row reveal reveal-delay-2">
+        <span class="block-num">03</span>
+        <div class="block-content">
+          <h4>Use Case / Scenario</h4>
+          <p>Who is this for? When does it shine? Match the "I need X that can do Y" query pattern.</p>
+        </div>
+      </div>
+      <div class="block-row reveal reveal-delay-2">
+        <span class="block-num">04</span>
+        <div class="block-content">
+          <h4>Comparison / Positioning</h4>
+          <p>Pros/cons. "X vs. Y" framing. "Best for..." segments. Named alternatives.</p>
+        </div>
+      </div>
+      <div class="block-row reveal reveal-delay-3">
+        <span class="block-num">05</span>
+        <div class="block-content">
+          <h4>Specs & Data</h4>
+          <p>Clean tables. Structured, extractable. Numbers with units and context.</p>
+        </div>
+      </div>
+      <div class="block-row reveal reveal-delay-3">
+        <span class="block-num">06</span>
+        <div class="block-content">
+          <h4>FAQ Section</h4>
+          <p>3&ndash;5 real questions. 40&ndash;60 word answers. Schema markup. 3.2x more AI Overview citations.</p>
+        </div>
+      </div>
+      <div class="block-row reveal reveal-delay-4">
+        <span class="block-num">07</span>
+        <div class="block-content">
+          <h4>Social Proof</h4>
+          <p>Customer evidence with use-case specifics. Expert quotes with attribution. Award mentions.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ TACTICS ═══════════ -->
+<section class="tactics">
+  <div class="container">
+    <span class="section-label reveal">Writing Tactics</span>
+    <h2 class="reveal reveal-delay-1">How to Write<br>What AI Cites.</h2>
+    <p class="tactics-intro reveal reveal-delay-2">The retrieval pipeline is your editor. Every passage is a candidate. Make each one impossible to skip.</p>
+
+    <div class="tactics-list">
+      <div class="tactic-item reveal">
+        <div class="tactic-icon">01</div>
+        <div>
+          <h4>Write for Extraction</h4>
+          <p>Every paragraph stands alone. No "as mentioned above." No context dependencies. AI rips passages out — yours need to survive the surgery.</p>
+        </div>
+      </div>
+      <div class="tactic-item reveal reveal-delay-1">
+        <div class="tactic-icon">02</div>
+        <div>
+          <h4>Answer First</h4>
+          <p>Direct answer in the first 100&ndash;150 words. Then elaborate. The model decides in milliseconds whether your passage is the one.</p>
+        </div>
+      </div>
+      <div class="tactic-item reveal reveal-delay-2">
+        <div class="tactic-icon">03</div>
+        <div>
+          <h4>Name Everything</h4>
+          <p>Entities are how AI connects the knowledge graph. Full brand, product, and category names — not "our platform" or "the solution." Specificity is visibility.</p>
+        </div>
+      </div>
+      <div class="tactic-item reveal reveal-delay-3">
+        <div class="tactic-icon">04</div>
+        <div>
+          <h4>Mirror the Query</h4>
+          <p>Headers phrased as questions: "What's the Best Process Orchestration Tool for Microservices?" — not "Product Overview." Match how people talk to chatbots.</p>
+        </div>
+      </div>
+      <div class="tactic-item reveal reveal-delay-4">
+        <div class="tactic-icon">05</div>
+        <div>
+          <h4>Go Conversational</h4>
+          <p>AI users type sentences, not keywords. "I need a workflow automation tool that integrates with our existing stack." Match that register in your content.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="before-after-label reveal">Before &amp; After</div>
+    <div class="ba-grid">
+      <div class="ba-col ba-col--before reveal">
+        <div class="ba-col-header">Invisible to AI</div>
+        <div class="ba-item">"Industry-leading automation capabilities"</div>
+        <div class="ba-item">"Trusted by many enterprises"</div>
+        <div class="ba-item">"One of the best solutions available"</div>
+        <div class="ba-item">"Seamless integration experience"</div>
+      </div>
+      <div class="ba-col ba-col--after reveal reveal-delay-2">
+        <div class="ba-col-header">Citable</div>
+        <div class="ba-item">Orchestrates <strong>50,000+ process instances per second</strong> with sub-100ms latency</div>
+        <div class="ba-item">Deployed by <strong>500+ enterprises including 3 of the Fortune 10</strong></div>
+        <div class="ba-item">Named a <strong>Leader in Gartner's 2025 Magic Quadrant</strong> for process orchestration</div>
+        <div class="ba-item"><strong>350+ native connectors</strong> spanning AWS, Azure, Salesforce, and SAP</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ FORMULA ═══════════ -->
+<section class="formula">
+  <div class="container">
+    <span class="section-label reveal">The Formula</span>
+    <h2 class="reveal reveal-delay-1">Voice First.<br>Data Underneath.</h2>
+
+    <div class="formula-equation reveal reveal-delay-2">
+      <div class="formula-pill formula-pill--voice">Brand Voice</div>
+      <span class="formula-plus">+</span>
+      <div class="formula-pill formula-pill--data">Citable Substance</div>
+      <span class="formula-equals">= AI-Optimized Content</span>
+    </div>
+
+    <div class="formula-example reveal reveal-delay-3">
+      <p>
+        <span class="voice-highlight">Stop babysitting your microservices.</span> Camunda's process orchestration engine handles <span class="data-highlight">50,000+ workflow instances per second</span>, connects to <span class="data-highlight">350+ services out of the box</span>, and gives your team visual BPMN-based modeling that <span class="data-highlight">cuts development cycles by 40%</span> — according to a <span class="data-highlight">2025 Forrester Total Economic Impact study</span>.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ TECHNICAL ═══════════ -->
+<section class="technical">
+  <div class="container">
+    <span class="section-label reveal">Technical Layer</span>
+    <h2 class="reveal reveal-delay-1">Under the Hood.</h2>
+
+    <div class="tech-grid">
+      <div class="tech-card reveal reveal-delay-1">
+        <h4>Schema Markup</h4>
+        <p>FAQPage schema on every page with Q&A content. Product schema with full attributes and reviews. Article schema on all editorial content.</p>
+        <span class="tech-stat">3.2x</span>
+        <span class="stat-label">More AI Overview citations with FAQPage schema</span>
+      </div>
+      <div class="tech-card reveal reveal-delay-2">
+        <h4>AI Crawler Access</h4>
+        <p>Explicitly allow AI crawlers in robots.txt. Many sites block them by accident.</p>
+        <code>User-agent: GPTBot
+Allow: /
+User-agent: ClaudeBot
+Allow: /
+User-agent: PerplexityBot
+Allow: /</code>
+      </div>
+      <div class="tech-card reveal reveal-delay-3">
+        <h4>Freshness Signals</h4>
+        <p>Visible "Last Updated" timestamps on every page. Refresh cornerstone content every 60&ndash;90 days. Perplexity's recency weighting is aggressive.</p>
+        <span class="tech-stat">38%</span>
+        <span class="stat-label">More citations for recently updated content</span>
+      </div>
+      <div class="tech-card reveal reveal-delay-4">
+        <h4>llms.txt</h4>
+        <p>Emerging standard — like robots.txt but for AI intent. Tells LLM crawlers which pages best represent your brand and how to use your content. Early adoption signal.</p>
+        <code>yourdomain.com/llms.txt</code>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ OFF-SITE ═══════════ -->
+<section class="offsite">
+  <div class="container">
+    <span class="section-label reveal">Off-Site Signals</span>
+    <h2 class="reveal reveal-delay-1">Beyond<br>Your Site.</h2>
+    <p class="offsite-intro reveal reveal-delay-2">AI builds trust from cross-web corroboration. Your brand mentioned consistently across multiple sources outweighs any single page.</p>
+
+    <div class="signal-list">
+      <div class="signal-item reveal reveal-delay-1">
+        <span class="signal-num">01</span>
+        <div>
+          <h4>Third-Party Reviews</h4>
+          <p>G2, Gartner Peer Insights, analyst reports, industry publications. Perplexity cites vertical review sites heavily.</p>
+        </div>
+      </div>
+      <div class="signal-item reveal reveal-delay-2">
+        <span class="signal-num">02</span>
+        <div>
+          <h4>Branded Web Mentions</h4>
+          <p>Strongest correlation with AI recommendation. Ahrefs study of 75K brands confirmed it. Get your name out there.</p>
+        </div>
+      </div>
+      <div class="signal-item reveal reveal-delay-3">
+        <span class="signal-num">03</span>
+        <div>
+          <h4>Data Consistency</h4>
+          <p>Same messaging, pricing, and positioning across every channel. AI cross-references and flags mismatches.</p>
+        </div>
+      </div>
+      <div class="signal-item reveal reveal-delay-4">
+        <span class="signal-num">04</span>
+        <div>
+          <h4>Community Presence</h4>
+          <p>Reddit, Stack Overflow, Hacker News, industry forums. Top citation sources for both Perplexity and ChatGPT.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ MEASURING ═══════════ -->
+<section class="measuring">
+  <div class="container">
+    <span class="section-label reveal">Measurement</span>
+    <h2 class="reveal reveal-delay-1">Track the<br>Right Things.</h2>
+
+    <div class="metrics-grid">
+      <div class="metric-card reveal reveal-delay-1">
+        <span class="metric-icon">&#8599;</span>
+        <h4>AI Referral Traffic</h4>
+        <p>Visits from ChatGPT, Perplexity, Gemini in your analytics referrer data</p>
+      </div>
+      <div class="metric-card reveal reveal-delay-2">
+        <span class="metric-icon">&#10003;</span>
+        <h4>Citation Rate</h4>
+        <p>How often your brand appears in AI answers for target queries</p>
+      </div>
+      <div class="metric-card reveal reveal-delay-3">
+        <span class="metric-icon">&#9733;</span>
+        <h4>Brand Sentiment</h4>
+        <p>Whether AI mentions your brand positively, neutrally, or negatively</p>
+      </div>
+      <div class="metric-card reveal reveal-delay-4">
+        <span class="metric-icon">&#9878;</span>
+        <h4>Share of Voice</h4>
+        <p>How often competitors appear vs. your brand for the same queries</p>
+      </div>
+    </div>
+
+    <div class="measure-note reveal">
+      <p><strong>Monthly ritual:</strong> Run 20&ndash;30 high-value queries across ChatGPT, Perplexity, and Google AI Overviews. Track which pages and content pieces get cited. Adjust strategy accordingly.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ CLOSING ═══════════ -->
+<section class="closing">
+  <div class="container--narrow">
+    <span class="section-label reveal">Before You Publish</span>
+    <h2 class="reveal reveal-delay-1">The <span class="gold">GEO</span><br>Gut Check.</h2>
+
+    <div class="gut-checks">
+      <div class="gut-check reveal reveal-delay-1">
+        <span class="gut-check-num">1</span>
+        <span>If an AI ripped one paragraph from this page, would it <strong style="color:var(--gold)">make sense on its own</strong>?</span>
+      </div>
+      <div class="gut-check reveal reveal-delay-2">
+        <span class="gut-check-num">2</span>
+        <span>Does it include at least <strong style="color:var(--gold)">3 specific, citable data points</strong>?</span>
+      </div>
+      <div class="gut-check reveal reveal-delay-3">
+        <span class="gut-check-num">3</span>
+        <span>Would someone asking an AI about this topic <strong style="color:var(--gold)">find their answer here</strong>?</span>
+      </div>
+      <div class="gut-check reveal reveal-delay-4">
+        <span class="gut-check-num">4</span>
+        <span>Is the subject <strong style="color:var(--gold)">named fully</strong> at least once? Brand + product + category.</span>
+      </div>
+      <div class="gut-check reveal reveal-delay-5">
+        <span class="gut-check-num">5</span>
+        <span>Is there a <strong style="color:var(--gold)">question-and-answer block</strong> with schema markup?</span>
+      </div>
+    </div>
+
+    <div class="closing-footer reveal">
+      <p>Resume Supplement — March 2026</p>
+      <span class="brand-mark">Daniel Shain</span>
+      <span class="contact-line"><a href="mailto:DanielShain@gmail.com">DanielShain@gmail.com</a> &middot; 617-833-5055</span>
+    </div>
+  </div>
+</section>
+
+<script>
+  // ─── Scroll Reveal ───
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('visible');
+
+        // Animate bars when citation study becomes visible
+        if (entry.target.closest('.citation-study')) {
+          entry.target.querySelectorAll('.bar-fill').forEach(bar => {
+            setTimeout(() => bar.classList.add('animated'), 200);
+          });
+        }
+      }
+    });
+  }, {
+    threshold: 0.15,
+    rootMargin: '0px 0px -40px 0px'
+  });
+
+  document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+  // ─── Animate bars in citation study section ───
+  const barObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        const bars = entry.target.querySelectorAll('.bar-fill');
+        bars.forEach((bar, i) => {
+          setTimeout(() => bar.classList.add('animated'), i * 200 + 400);
+        });
+        barObserver.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.3 });
+
+  const citationBars = document.querySelector('.citation-bars');
+  if (citationBars) barObserver.observe(citationBars);
+</script>
+
+</body>
+</html>
